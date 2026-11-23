@@ -132,6 +132,7 @@ def test_register_rejects_invalid_input(
         email=email,
         username="bob",
         password=password,
+        full_name="Bob Smith"
     )
 
     assert response.status_code == 422
@@ -217,16 +218,17 @@ def test_me_with_valid_token_returns_public_profile(api_client) -> None:
         "id",
         "email",
         "username",
+        "full_name",
         "role",
         "is_active",
         "created_at",
     } <= profile.keys()
     assert profile["email"] == "alice@example.com"
     assert profile["username"] == "alice"
+    assert profile["full_name"] == "Alice Doe"
     assert profile["role"] == "user"
     assert profile["is_active"] is True
     assert "hashed_password" not in profile
-    assert "full_name" not in profile
 
 
 @pytest.mark.parametrize("user_state", ["deleted", "inactive"])
