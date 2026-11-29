@@ -22,9 +22,8 @@ class KnowledgeBaseEntry(Base):
     __tablename__ = "knowledge_base"
 
     id = Column(Integer, primary_key=True)
-    source_text = Column(Text, nullable=False)
-    target_text = Column(Text, nullable=False)
-    category = Column(String(100), index=True, nullable=False)
+    content = Column(Text, nullable=False)
+    # category = Column(String(100), index=True, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -81,33 +80,33 @@ class LLMCall(Base):
     status = Column(String(30), index=True, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
-class GlossaryDB(Base):
-    __tablename__ = "glossaries"
+# class GlossaryDB(Base):
+#     __tablename__ = "glossaries"
 
-    id = Column(String, primary_key=True)
-    source_lang = Column(String, nullable=False)
-    target_lang = Column(String, nullable=False)
-    source_text = Column(Text, nullable=False)
-    target_text = Column(Text, nullable=False)
+#     id = Column(String, primary_key=True)
+#     source_lang = Column(String, nullable=False)
+#     target_lang = Column(String, nullable=False)
+#     source_text = Column(Text, nullable=False)
+#     target_text = Column(Text, nullable=False)
 
-    created_at = Column(
-        DateTime(timezone=True),
-        server_default=func.now(),
-    )
+#     created_at = Column(
+#         DateTime(timezone=True),
+#         server_default=func.now(),
+#     )
 
-    # Only (source_lang, target_lang) is indexed. ``source_text`` used to
-    # be part of the index, but its length can exceed the Postgres B-tree
-    # key limit (2704 bytes) and made INSERT fail on long terms. It did
-    # not help any query either:
-    #   - get_entries searches with ILIKE '%...%' (a B-tree is useless);
-    #   - list_all filters by source_lang/target_lang.
-    __table_args__ = (
-        Index(
-            "ix_glossaries_langs",
-            "source_lang",
-            "target_lang",
-        ),
-    )
+#     # Only (source_lang, target_lang) is indexed. ``source_text`` used to
+#     # be part of the index, but its length can exceed the Postgres B-tree
+#     # key limit (2704 bytes) and made INSERT fail on long terms. It did
+#     # not help any query either:
+#     #   - get_entries searches with ILIKE '%...%' (a B-tree is useless);
+#     #   - list_all filters by source_lang/target_lang.
+#     __table_args__ = (
+#         Index(
+#             "ix_glossaries_langs",
+#             "source_lang",
+#             "target_lang",
+#         ),
+#     )
 
 
 # class TMDB(Base):
@@ -142,11 +141,9 @@ class UncertainExample(Base):
     __tablename__ = "uncertain_examples"
 
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    source_text = Column(Text, nullable=False)
-    source_lang = Column(String, nullable=False)
-    target_lang = Column(String, nullable=False)
-    machine_translation = Column(Text, nullable=False)
-    corrected_translation = Column(Text, nullable=True)
+    question = Column(Text, nullable=False)
+    assistant_answer = Column(Text, nullable=False)
+    corrected_answer = Column(Text, nullable=True)
     critic_score = Column(Float, nullable=True)
     validation_passed = Column(Boolean, default=False)
     status = Column(String, default="pending")
@@ -168,18 +165,9 @@ class UncertainExample(Base):
             "status",
             "created_at",
         ),
-        # Same queries with an optional (source_lang, target_lang) filter.
-        Index(
-            "ix_uncertain_langs_status_created_at",
-            "source_lang",
-            "target_lang",
-            "status",
-            "created_at",
-        ),
     )
 
-
-class TranslationCache(Base):
+class AnswerCache(Base):
     """
     Persistent translation cache.
 
@@ -200,10 +188,8 @@ class TranslationCache(Base):
     __tablename__ = "cache"
 
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    source_text = Column(Text, nullable=False)
-    source_lang = Column(String, nullable=False)
-    target_lang = Column(String, nullable=False)
-    translation = Column(Text, nullable=False)
+    question = Column(Text, nullable=False)
+    answer = Column(Text, nullable=False)
     model_used = Column(
         String,
         nullable=False,
@@ -229,22 +215,22 @@ class TranslationCache(Base):
         server_default=func.now(),
     )
 
-    __table_args__ = (
-        UniqueConstraint(
-            "source_lang",
-            "target_lang",
-            "engine_used",
-            "eval_mode",
-            "model_used",
-            "source_text",
-            name="unique_translation_engine_mode_model",
-        ),
-        # Standalone index on eval_mode. clear_cache() can filter by
-        # eval_mode alone (no language filter), and get_cached() always
-        # constrains on it. The UniqueConstraint above has eval_mode in
-        # the middle, so a prefix scan cannot use it.
-        Index("ix_cache_eval_mode", "eval_mode"),
-    )
+    # __table_args__ = (
+    #     UniqueConstraint(
+    #         "source_lang",
+    #         "target_lang",
+    #         "engine_used",
+    #         "eval_mode",
+    #         "model_used",
+    #         "source_text",
+    #         name="unique_translation_engine_mode_model",
+    #     ),
+    #     # Standalone index on eval_mode. clear_cache() can filter by
+    #     # eval_mode alone (no language filter), and get_cached() always
+    #     # constrains on it. The UniqueConstraint above has eval_mode in
+    #     # the middle, so a prefix scan cannot use it.
+    #     Index("ix_cache_eval_mode", "eval_mode"),
+    # )
 
 
 class User(Base):

@@ -11,7 +11,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from backend.db.models import GlossaryDB, TranslationCache, UncertainExample, User, Base
+from backend.db.models import AnswerCache, UncertainExample, User, Base
 import pytest_asyncio
 
 @pytest.fixture
@@ -37,7 +37,6 @@ class TestTablesCreated:
         expected = {
             "users",
             "knowledge_base",
-            "glossaries",
             "uncertain_examples",
             "cache",
             "evaluation_results",
@@ -47,17 +46,17 @@ class TestTablesCreated:
         }
         assert set(Base.metadata.tables.keys()) == expected
 
-    def test_glossary_has_langs_index(self):
-        idx_names = {i.name for i in GlossaryDB.__table__.indexes}
-        assert "ix_glossaries_langs" in idx_names
+    # def test_glossary_has_langs_index(self):
+    #     idx_names = {i.name for i in GlossaryDB.__table__.indexes}
+    #     assert "ix_glossaries_langs" in idx_names
 
     # def test_tm_has_langs_index(self):
     #     idx_names = {i.name for i in TMDB.__table__.indexes}
     #     assert "ix_tm_langs" in idx_names
 
     def test_cache_has_eval_mode_index(self):
-        idx_names = {i.name for i in TranslationCache.__table__.indexes}
-        assert "ix_cache_eval_mode" in idx_names
+        idx_names = {i.name for i in AnswerCache.__table__.indexes}
+        assert "ix_cache_eval_mode" not in idx_names
 
 
 class TestUserDefaults:
@@ -119,10 +118,9 @@ class TestUserDefaults:
 
 class TestCacheSentinel:
     async def test_cache_defaults_to_unknown(self, session):
-        c = TranslationCache(
-            source_text="hi",
-            source_lang="en", target_lang="ru",
-            translation="привет",
+        c = AnswerCache(
+            question="hi?",
+            answer="привет",
         )
         session.add(c)
         await session.commit()
@@ -137,8 +135,8 @@ class TestCacheSentinel:
 class TestUncertainExample:
     async def test_pending_by_default(self, session):
         ex = UncertainExample(
-            source_text="hi", source_lang="en", target_lang="ru",
-            machine_translation="привет",
+            question="hi",
+            assistant_answer="привет",
             critic_score=5.0,
             validation_passed=False,
         )
@@ -147,5 +145,5 @@ class TestUncertainExample:
         await session.refresh(ex)
 
         assert ex.status == "pending"
-        assert ex.corrected_translation is None
+        assert ex.corrected_answer is None
         assert ex.confirmed_at is None

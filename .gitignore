@@ -41,8 +41,8 @@ pip-delete-this-directory.txt
 # Application logs
 logs/
 
-# Local SQLite databases
-data/*.db
+# Local data
+data/
 
 # === Настройки сред разработки (IDE) ===
 # VS Code

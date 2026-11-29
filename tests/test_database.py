@@ -11,7 +11,6 @@ from backend.db.models import Base
 REQUIRED_TABLES = {
     "users",
     "knowledge_base",
-    "glossaries",
     "uncertain_examples",
     "cache",
     "evaluation_results",

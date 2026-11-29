@@ -9,7 +9,7 @@
 - [x] Добавлены SQLAlchemy, `aiosqlite` и `asyncpg`.
 - [x] Реализовано асинхронное подключение в `backend/db/session.py`.
 - [x] Создана декларативная база `Base`.
-- [x] Созданы модели `users`, `knowledge_base`, `glossary`, `uncertain_examples`, `cache`.
+- [x] Созданы модели `users`, `knowledge_base`, `uncertain_examples`, `cache`.
 - [x] Созданы модели `evaluation_results` и `model_comparisons`.
 - [x] Созданы модели `reasoning_logs` и `llm_calls` для трассировки агентов и вызовов LLM.
 - [x] Добавлено автоматическое создание таблиц в lifecycle FastAPI-приложения.

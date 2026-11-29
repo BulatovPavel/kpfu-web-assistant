@@ -50,7 +50,7 @@ _DOMAIN_RULES = {
     ),
 }
 
-
+# TODO:переделать класс критика на ассистента
 class Critic(Agent):
     hf_model_setting = "HF_CRITIC_MODEL"
     ollama_model_setting = "CRITIC_MODEL"
