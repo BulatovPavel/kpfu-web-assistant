@@ -21,6 +21,16 @@ services:
     networks:
       - rung_internal
 
+  qdrant:
+    image: qdrant/qdrant:v1.20.0
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    restart: unless-stopped
+    networks:
+      - rung_internal
+
   app:
     build:
       context: ..
@@ -31,6 +41,8 @@ services:
       - .env
     environment:
       PYTHONUNBUFFERED: 1
+      QDRANT_HOST: qdrant
+      QDRANT_COLLECTION_NAME: ${QDRANT_COLLECTION_NAME:-kpfu_knowledge_chunks}
     deploy:
       resources:
         limits:
@@ -48,6 +60,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      qdrant:
+        condition: service_started
     restart: unless-stopped
     command:
       - uvicorn
@@ -62,6 +76,8 @@ services:
 volumes:
   postgres_data:
     name: rung_postgres_data
+  qdrant_data:
+    name: kpfu_qdrant_data
 
 networks:
   rung_internal:

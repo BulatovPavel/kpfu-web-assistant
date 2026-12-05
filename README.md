@@ -66,15 +66,17 @@ Validator → Critic → Editor
 - [ ] Этап 4: аутентификация и авторизация
 - [ ] Этап 5: базовый класс агента и Supervisor
 - [ ] Этап 6: Validator
-- [ ] Этап 7: Critic
-- [ ] Этап 8: Editor
-- [ ] Этап 9+: сбор сайта, индексация и полноценный RAG
+- [x] Этап 7: BM25, векторный поиск и гибридный RRF
+- [ ] Этап 8: Critic
+- [ ] Этап 9: Editor
+- [ ] Этап 10+: API и полноценный RAG
 
 ## Отчёты по этапам
 
 - [Отчёт по этапу 1: выбор темы и настройка окружения](docs/stage-01-environment.md)
 - [Отчёт по этапу 2: архитектура и каркас приложения](docs/stage-02-architecture.md)
 - [Отчёт по этапу 3: база данных](docs/stage-03-database.md)
+- [Этап 7: индексация и гибридный поиск](docs/stage-07-retrieval.md)
 
 Архитектурные правила, требования к type hints, docstrings, чистой архитектуре и SOLID описаны в [architecture-principles.md](docs/architecture-principles.md).
 

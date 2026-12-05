@@ -75,7 +75,10 @@ class Settings(BaseSettings):
 
     QDRANT_HOST: str = Field(default="localhost", validation_alias="QDRANT_HOST")
     QDRANT_PORT: int = Field(default=6333, validation_alias="QDRANT_PORT")
-    QDRANT_COLLECTION_NAME: str = Field(default="tm_vectors", validation_alias="QDRANT_COLLECTION_NAME")
+    QDRANT_COLLECTION_NAME: str = Field(
+        default="kpfu_knowledge_chunks",
+        validation_alias="QDRANT_COLLECTION_NAME",
+    )
     QDRANT_API_KEY: Optional[str] = Field(default=None, validation_alias="QDRANT_API_KEY")
 
     @property
