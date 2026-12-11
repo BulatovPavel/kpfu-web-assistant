@@ -193,7 +193,3 @@ class Editor(Agent):
             "failed": editor_failed,
         })
         return state
-
-    # ВРЕМЕННО (убрать в Этапе 8): заглушка
-    async def _call_llm(self, prompt: str) -> str:
-        return "Заглушка: реальный вызов LLM в Этапе 8."

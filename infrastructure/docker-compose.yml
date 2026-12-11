@@ -21,6 +21,23 @@ services:
     networks:
       - rung_internal
 
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - rung_internal
+
   qdrant:
     image: qdrant/qdrant:v1.20.0
     ports:
@@ -41,8 +58,17 @@ services:
       - .env
     environment:
       PYTHONUNBUFFERED: 1
+      APP_NAME: ${APP_NAME:-KPFU Web Assistant}
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      LLM_MODEL: ${LLM_MODEL:-qwen3.5:4b}
+      # Reuses the host Ollama; the host listener must accept Docker traffic.
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      REDIS_URL: redis://redis:6379/0
+      QDRANT_URL: http://qdrant:6333
       QDRANT_HOST: qdrant
-      QDRANT_COLLECTION_NAME: ${QDRANT_COLLECTION_NAME:-kpfu_knowledge_chunks}
+      QDRANT_COLLECTION_NAME: ${QDRANT_COLLECTION_NAME:-kpfu_documents}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     deploy:
       resources:
         limits:
@@ -55,10 +81,12 @@ services:
       start_period: 180s
     # Give in-flight requests up to 300s to finish before SIGKILL.
     # 300s matches httpx.AsyncClient(timeout=300.0), which is the
-    # upper bound for a single translation / agent pipeline call.
+    # upper bound for a single assistant-agent pipeline call.
     stop_grace_period: 300s
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
       qdrant:
         condition: service_started
@@ -76,6 +104,8 @@ services:
 volumes:
   postgres_data:
     name: rung_postgres_data
+  redis_data:
+    name: rung_redis_data
   qdrant_data:
     name: kpfu_qdrant_data
 

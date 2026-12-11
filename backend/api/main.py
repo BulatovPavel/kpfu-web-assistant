@@ -5,12 +5,12 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from backend.api.routes import health
-from backend.api.routes import auth
+from backend.api.routes import auth, health
 from backend.core.config import get_settings
 from backend.core.constants import LANGUAGES
 from backend.core.exceptions import RUNGException
 from backend.db.session import create_tables, dispose_engine
+from backend.utils.http_client import close_ollama_clients
 from backend.utils.logging import configure_logging
 
 logger = logging.getLogger(__name__)
@@ -32,8 +32,11 @@ async def lifespan(_: FastAPI):
     try:
         yield
     finally:
-        await dispose_engine()
-        logger.info("Application stopped")
+        try:
+            await close_ollama_clients()
+        finally:
+            await dispose_engine()
+            logger.info("Application stopped")
 
 
 

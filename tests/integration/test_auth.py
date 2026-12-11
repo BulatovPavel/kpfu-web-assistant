@@ -55,10 +55,16 @@ def register_user(
     email: str = "alice@example.com",
     username: str = "alice",
     password: str = "MyPass123",
+    full_name: str | None = "Alice Doe",
 ):
     return client.post(
         "/auth/register",
-        json={"email": email, "username": username, "password": password},
+        json={
+            "email": email,
+            "username": username,
+            "password": password,
+            "full_name": full_name,
+        },
     )
 
 

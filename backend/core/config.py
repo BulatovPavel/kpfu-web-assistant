@@ -3,7 +3,7 @@
 from functools import lru_cache
 from typing import List, Optional
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings
 
 _DEFAULT_JWT_SECRET = "change-me-in-production"
@@ -13,7 +13,10 @@ _ALLOWED_ENGINES = {"auto", "ollama", "huggingface"}
 class Settings(BaseSettings):
     """Конфигурация приложения в формате методички этапа 2."""
 
-    PROJECT_NAME: str = "RUNG"
+    PROJECT_NAME: str = Field(
+        default="RUNG",
+        validation_alias=AliasChoices("PROJECT_NAME", "APP_NAME"),
+    )
     DEBUG: bool = True
     CORS_ORIGINS: str = Field(default="", validation_alias="CORS_ORIGINS")
 
@@ -40,8 +43,11 @@ class Settings(BaseSettings):
 
     TRANSLATION_ENGINE: str = Field(default="auto", validation_alias="TRANSLATION_ENGINE")
     FALLBACK_TO_HF_ON_ERROR: bool = Field(default=True, validation_alias="FALLBACK_TO_HF_ON_ERROR")
-    AGENT_ENGINE: str = Field(default="ollama", validation_alias="AGENT_ENGINE")
-    LLM_MODEL: str = Field(default="qwen2.5:7b", validation_alias="LLM_MODEL")
+    AGENT_ENGINE: str = Field(
+        default="ollama",
+        validation_alias=AliasChoices("AGENT_ENGINE", "LLM_PROVIDER"),
+    )
+    LLM_MODEL: str = Field(default="qwen3.5:4b", validation_alias="LLM_MODEL")
     CRITIC_MODEL: Optional[str] = Field(default=None, validation_alias="CRITIC_MODEL")
     EDITOR_MODEL: Optional[str] = Field(default=None, validation_alias="EDITOR_MODEL")
     ENSEMBLE_MODELS: str = Field(
@@ -64,6 +70,10 @@ class Settings(BaseSettings):
     HF_EDITOR_MODEL: Optional[str] = Field(default=None, validation_alias="HF_EDITOR_MODEL")
     HF_TOKEN: Optional[str] = Field(default=None, validation_alias="HF_TOKEN")
 
+    OLLAMA_BASE_URL: Optional[str] = Field(
+        default=None,
+        validation_alias="OLLAMA_BASE_URL",
+    )
     OLLAMA_HOST: str = Field(default="localhost", validation_alias="OLLAMA_HOST")
     OLLAMA_PORT: int = Field(default=11434, validation_alias="OLLAMA_PORT")
 
@@ -71,13 +81,22 @@ class Settings(BaseSettings):
     def ollama_url(self) -> str:
         """Вернуть URL endpoint Ollama для генерации."""
 
+        if self.OLLAMA_BASE_URL:
+            base_url = self.OLLAMA_BASE_URL.rstrip("/")
+            if base_url.endswith("/api/generate"):
+                return base_url
+            return f"{base_url}/api/generate"
         return f"http://{self.OLLAMA_HOST}:{self.OLLAMA_PORT}/api/generate"
 
+    QDRANT_URL: Optional[str] = Field(
+        default=None,
+        validation_alias="QDRANT_URL",
+    )
     QDRANT_HOST: str = Field(default="localhost", validation_alias="QDRANT_HOST")
     QDRANT_PORT: int = Field(default=6333, validation_alias="QDRANT_PORT")
     QDRANT_COLLECTION_NAME: str = Field(
-        default="kpfu_knowledge_chunks",
-        validation_alias="QDRANT_COLLECTION_NAME",
+        default="kpfu_documents",
+        validation_alias=AliasChoices("QDRANT_COLLECTION_NAME", "QDRANT_COLLECTION"),
     )
     QDRANT_API_KEY: Optional[str] = Field(default=None, validation_alias="QDRANT_API_KEY")
 
@@ -85,6 +104,8 @@ class Settings(BaseSettings):
     def qdrant_url(self) -> str:
         """Вернуть базовый URL Qdrant."""
 
+        if self.QDRANT_URL:
+            return self.QDRANT_URL.rstrip("/")
         return f"http://{self.QDRANT_HOST}:{self.QDRANT_PORT}"
 
     REDIS_URL: str = Field(default="redis://localhost:6379/0", validation_alias="REDIS_URL")

@@ -22,9 +22,10 @@ class Supervisor:
     })
 
     _EPHEMERAL_KEYS = frozenset({
-        "critic_adequacy",
-        "critic_fluency",
-        "critic_terminology",
+        "critic_relevance",
+        "critic_groundedness",
+        "critic_completeness",
+        "critic_citation_accuracy",
         "critic_score",
         "critic_reasoning",
         "critic_suggestions",

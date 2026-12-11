@@ -37,7 +37,7 @@ KNOWN_LANGUAGES: List[str] = [
 # Quality thresholds (Critic / Supervisor)
 # ---------------------------------------------------------------------------
 
-# A translation is accepted when overall_score >= threshold.
+# An assistant answer is accepted when overall_score >= threshold.
 CRITIC_PASS_THRESHOLD: float = 7.0
 
 # Adaptive iteration budget for the Editor stage in Supervisor:

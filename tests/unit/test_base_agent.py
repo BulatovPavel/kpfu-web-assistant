@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
+import httpx
 import pytest
 
 import backend.agents.base as base_module
@@ -22,6 +23,7 @@ def configure_settings(monkeypatch, **overrides):
         "HF_CRITIC_MODEL": "test/hf-model",
         "CRITIC_MODEL": "test-ollama-model",
         "LLM_MODEL": "test-default-model",
+        "FALLBACK_TO_HF_ON_ERROR": True,
         "ollama_url": "http://ollama.test/api/generate",
     }
     values.update(overrides)
@@ -40,20 +42,18 @@ def test_base_agent_process_is_abstract():
 
 
 @pytest.mark.parametrize(
-    ("hf_model", "expected_engine"),
+    "hf_model",
     [
-        ("test/hf-model", "huggingface"),
-        ("", "ollama"),
-        (None, "ollama"),
+        "test/hf-model",
+        "",
+        None,
     ],
 )
-def test_auto_engine_uses_huggingface_only_when_model_is_configured(
-    monkeypatch, hf_model, expected_engine
-):
+def test_auto_engine_tries_ollama_before_fallback(monkeypatch, hf_model):
     configure_settings(monkeypatch, HF_CRITIC_MODEL=hf_model)
     agent = ConcreteAgent(engine="auto")
 
-    assert agent.engine == expected_engine
+    assert agent.engine == "ollama"
 
 
 def test_huggingface_engine_falls_back_to_ollama_without_model(monkeypatch, caplog):
@@ -107,6 +107,53 @@ async def test_call_llm_pins_ollama_seed_to_42(monkeypatch):
             "options": {"temperature": 0.0, "seed": 42},
         },
     )
+
+
+@pytest.mark.asyncio
+async def test_call_llm_falls_back_to_configured_huggingface_model(monkeypatch):
+    configure_settings(monkeypatch, AGENT_ENGINE="auto")
+    agent = ConcreteAgent()
+    assert agent.engine == "ollama"
+    agent.model_name = "test-ollama-model"
+    response = Mock(generate=AsyncMock(return_value="HF response"))
+    monkeypatch.setattr(base_module, "get_hf_llm", lambda _model: response)
+
+    client = Mock()
+    client.post = AsyncMock(side_effect=httpx.ConnectError("offline"))
+    monkeypatch.setattr(base_module, "get_ollama_client", lambda: client)
+    sleep = AsyncMock()
+    monkeypatch.setattr("backend.utils.async_utils.asyncio.sleep", sleep)
+
+    result = await agent._call_llm("test prompt")
+
+    assert result == "HF response"
+    assert client.post.await_count == 3
+    response.generate.assert_awaited_once_with(
+        "test prompt",
+        max_new_tokens=512,
+        temperature=0.0,
+        seed=42,
+    )
+    assert sleep.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_call_llm_does_not_fallback_when_disabled(monkeypatch):
+    agent = make_agent(monkeypatch, FALLBACK_TO_HF_ON_ERROR=False)
+    agent.model_name = "test-ollama-model"
+    client = Mock()
+    client.post = AsyncMock(side_effect=httpx.ConnectError("offline"))
+    monkeypatch.setattr(base_module, "get_ollama_client", lambda: client)
+    sleep = AsyncMock()
+    monkeypatch.setattr("backend.utils.async_utils.asyncio.sleep", sleep)
+    hf_factory = Mock()
+    monkeypatch.setattr(base_module, "get_hf_llm", hf_factory)
+
+    with pytest.raises(httpx.ConnectError):
+        await agent._call_llm("test prompt")
+
+    assert client.post.await_count == 3
+    hf_factory.assert_not_called()
 
 
 @pytest.mark.asyncio

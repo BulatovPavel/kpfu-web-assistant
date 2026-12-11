@@ -3,9 +3,12 @@ import logging
 from abc import ABC, abstractmethod
 from typing import Any, Dict, Optional
 
+import httpx
+
 from backend.core.config import get_settings
 from backend.core.exceptions import ModelNotLoadedError
 from backend.utils.async_utils import retry
+from backend.utils.hf_llm import get_hf_llm
 from backend.utils.http_client import get_ollama_client
 
 logger = logging.getLogger(__name__)
@@ -95,7 +98,7 @@ class Agent(BaseAgent):
             return "ollama"
 
         if requested == "auto":
-            return "huggingface" if self._hf_model_name() else "ollama"
+            return "ollama"
 
         if requested in ("", "ollama"):
             return "ollama"
@@ -103,26 +106,33 @@ class Agent(BaseAgent):
         logger.warning("[%s] unknown engine='%s', using ollama", self.name, requested)
         return "ollama"
 
-    @retry(max_attempts=3, delay=1.0)
     async def _call_llm(self, prompt: str) -> str:
         if self.engine == "huggingface":
-            if self.hf_llm is None:
-                raise ModelNotLoadedError(
-                    f"[{self.name}] engine='huggingface' but hf_llm is not "
-                    "initialized. Subclasses must set self.hf_llm in __init__.",
-                    context={
-                        "agent": self.name,
-                        "engine": self.engine,
-                        "hf_model_setting": self.hf_model_setting,
-                    },
-                )
-            return await self.hf_llm.generate(
-                prompt,
-                max_new_tokens=self.max_new_tokens,
-                temperature=self.temperature,
-                seed=_DEFAULT_SEED,
-            )
+            return await self._call_huggingface(prompt)
 
+        try:
+            return await self._call_ollama(prompt)
+        except (httpx.RequestError, httpx.HTTPStatusError):
+            hf_model_name = self._hf_model_name()
+            if not self.settings.FALLBACK_TO_HF_ON_ERROR:
+                raise
+            if not hf_model_name:
+                logger.warning(
+                    "[%s] Ollama failed and no Hugging Face fallback model is configured",
+                    self.name,
+                )
+                raise
+
+            logger.warning(
+                "[%s] Ollama request failed; falling back to Hugging Face model %s",
+                self.name,
+                hf_model_name,
+            )
+            self.hf_llm = get_hf_llm(hf_model_name)
+            return await self._call_huggingface(prompt)
+
+    @retry(max_attempts=3, delay=1.0)
+    async def _call_ollama(self, prompt: str) -> str:
         payload = {
             "model": self.model_name,
             "prompt": prompt,
@@ -137,3 +147,22 @@ class Agent(BaseAgent):
         response.raise_for_status()
         data = response.json()
         return data.get("response", "").strip()
+
+    @retry(max_attempts=3, delay=1.0)
+    async def _call_huggingface(self, prompt: str) -> str:
+        if self.hf_llm is None:
+            raise ModelNotLoadedError(
+                f"[{self.name}] engine='huggingface' but hf_llm is not "
+                "initialized. Subclasses must set self.hf_llm in __init__.",
+                context={
+                    "agent": self.name,
+                    "engine": self.engine,
+                    "hf_model_setting": self.hf_model_setting,
+                },
+            )
+        return await self.hf_llm.generate(
+            prompt,
+            max_new_tokens=self.max_new_tokens,
+            temperature=self.temperature,
+            seed=_DEFAULT_SEED,
+        )

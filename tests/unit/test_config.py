@@ -32,6 +32,17 @@ class TestSettingsDefaults:
         s = make_settings()
         assert s.AGENT_ENGINE == "ollama"
 
+    def test_project_and_agent_settings_accept_current_env_names(self):
+        s = make_settings(
+            APP_NAME="KPFU assistant",
+            LLM_PROVIDER="ollama",
+            LLM_MODEL="qwen3.5:4b",
+        )
+
+        assert s.PROJECT_NAME == "KPFU assistant"
+        assert s.AGENT_ENGINE == "ollama"
+        assert s.LLM_MODEL == "qwen3.5:4b"
+
     def test_eval_mode_is_plain_string(self):
         """EVAL_MODE is not validated at Settings level.
 
@@ -63,9 +74,27 @@ class TestUrls:
         s = make_settings(OLLAMA_HOST="myhost", OLLAMA_PORT=9999)
         assert s.ollama_url == "http://myhost:9999/api/generate"
 
+    def test_ollama_base_url_accepts_root_or_generate_endpoint(self):
+        root_url = make_settings(OLLAMA_BASE_URL="http://localhost:11434/")
+        endpoint_url = make_settings(
+            OLLAMA_BASE_URL="http://localhost:11434/api/generate"
+        )
+
+        assert root_url.ollama_url == "http://localhost:11434/api/generate"
+        assert endpoint_url.ollama_url == "http://localhost:11434/api/generate"
+
     def test_qdrant_url(self):
         s = make_settings(QDRANT_HOST="qdrant.local", QDRANT_PORT=6334)
         assert s.qdrant_url == "http://qdrant.local:6334"
+
+    def test_qdrant_url_accepts_current_env_names(self):
+        s = make_settings(
+            QDRANT_URL="http://qdrant.local:6333/",
+            QDRANT_COLLECTION="kpfu_documents",
+        )
+
+        assert s.qdrant_url == "http://qdrant.local:6333"
+        assert s.QDRANT_COLLECTION_NAME == "kpfu_documents"
 
 
 class TestEnsembleModels:
