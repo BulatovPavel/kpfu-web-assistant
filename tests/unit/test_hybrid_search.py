@@ -1,4 +1,5 @@
 import logging
+from types import SimpleNamespace
 
 import pytest
 
@@ -12,6 +13,8 @@ class MockVectorIndex:
     def __init__(self, results=None, error=None):
         self.results = results or []
         self.error = error
+        self.client = SimpleNamespace(collection_exists=lambda collection_name: True)
+        self.collection_name = "test_collection"
 
     def search(self, query, limit):
         if self.error:

@@ -88,6 +88,17 @@ class VectorIndex:
             )
         return len(current_entries)
 
+    def has_expected_count(self, expected_count: int) -> bool:
+        if not self.client.collection_exists(self.collection_name):
+            return False
+        return (
+            self.client.count(
+                collection_name=self.collection_name,
+                exact=True,
+            ).count
+            == expected_count
+        )
+
     def _upsert_batch(self, entries: list[KnowledgeBaseEntry]) -> int:
         for entry in entries:
             if entry.id is None:
@@ -112,10 +123,14 @@ class VectorIndex:
         for entry, vector in zip(entries, vectors, strict=True):
             if len(vector) != vector_size:
                 raise RuntimeError("Embedding model returned inconsistent vector sizes")
+            payload = {"entry_id": entry.id, "content": entry.content}
+            source_url = getattr(entry, "source_url", None)
+            if source_url:
+                payload["source_url"] = source_url
             points.append(PointStruct(
                 id=entry.id,
                 vector=[float(value) for value in vector],
-                payload={"entry_id": entry.id, "content": entry.content},
+                payload=payload,
             ))
         self.client.upsert(
             collection_name=self.collection_name,
@@ -184,6 +199,7 @@ class VectorIndex:
                 entry_id=entry_id,
                 content=content,
                 score=float(point.score),
+                source_url=str(payload.get("source_url") or ""),
             ))
         return results
 

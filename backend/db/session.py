@@ -1,6 +1,7 @@
 from pathlib import Path
 from typing import AsyncGenerator
 
+from sqlalchemy import inspect
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -50,6 +51,18 @@ async def create_tables() -> None:
 
     async with async_engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
+        await connection.run_sync(_ensure_knowledge_base_source_url)
+
+
+def _ensure_knowledge_base_source_url(connection) -> None:
+    inspector = inspect(connection)
+    if "knowledge_base" not in inspector.get_table_names():
+        return
+    columns = {column["name"] for column in inspector.get_columns("knowledge_base")}
+    if "source_url" not in columns:
+        connection.exec_driver_sql(
+            "ALTER TABLE knowledge_base ADD COLUMN source_url VARCHAR(2048)"
+        )
 
 
 async def dispose_engine() -> None:

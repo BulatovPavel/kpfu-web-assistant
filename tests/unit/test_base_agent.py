@@ -93,6 +93,7 @@ async def test_call_llm_pins_ollama_seed_to_42(monkeypatch):
     get_client = Mock(return_value=client)
     monkeypatch.setattr(base_module, "get_ollama_client", get_client)
     agent.model_name = "test-ollama-model"
+    agent.max_new_tokens = 128
 
     result = await agent._call_llm("test prompt")
 
@@ -104,7 +105,12 @@ async def test_call_llm_pins_ollama_seed_to_42(monkeypatch):
             "model": "test-ollama-model",
             "prompt": "test prompt",
             "stream": False,
-            "options": {"temperature": 0.0, "seed": 42},
+            "think": False,
+            "options": {
+                "temperature": 0.0,
+                "seed": 42,
+                "num_predict": 128,
+            },
         },
     )
 

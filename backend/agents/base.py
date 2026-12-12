@@ -137,9 +137,11 @@ class Agent(BaseAgent):
             "model": self.model_name,
             "prompt": prompt,
             "stream": False,
+            "think": False,
             "options": {
                 "temperature": self.temperature,
                 "seed": _DEFAULT_SEED,
+                "num_predict": self.max_new_tokens,
             },
         }
         client = get_ollama_client()

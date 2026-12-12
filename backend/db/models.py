@@ -11,7 +11,6 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
-    UniqueConstraint,
     func,
 )
 from sqlalchemy.orm import declarative_base
@@ -23,6 +22,7 @@ class KnowledgeBaseEntry(Base):
 
     id = Column(Integer, primary_key=True)
     content = Column(Text, nullable=False)
+    source_url = Column(String(2048), nullable=True)
     # category = Column(String(100), index=True, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
@@ -168,22 +168,7 @@ class UncertainExample(Base):
     )
 
 class AnswerCache(Base):
-    """
-    Persistent translation cache.
-
-    Cache key:
-        (source_lang, target_lang, engine_used, eval_mode,
-         model_used, source_text)
-
-    - ``eval_mode`` separates baseline / glossary / tm / tm_hybrid / full.
-    - ``model_used`` separates runs that use different LLM or HF models,
-      so switching ``LLM_MODEL`` / ``HF_TRANSLATION_MODEL`` does not
-      return stale translations.
-    - All key columns except ``source_text`` are NOT NULL with the
-      sentinel ``"unknown"``. SQL treats NULL as distinct in UNIQUE
-      constraints, so a NULL-able key column would silently allow
-      duplicate rows.
-    """
+    """Persistent cache for assistant answers, keyed by a request fingerprint."""
 
     __tablename__ = "cache"
 
@@ -214,24 +199,6 @@ class AnswerCache(Base):
         DateTime(timezone=True),
         server_default=func.now(),
     )
-
-    # __table_args__ = (
-    #     UniqueConstraint(
-    #         "source_lang",
-    #         "target_lang",
-    #         "engine_used",
-    #         "eval_mode",
-    #         "model_used",
-    #         "source_text",
-    #         name="unique_translation_engine_mode_model",
-    #     ),
-    #     # Standalone index on eval_mode. clear_cache() can filter by
-    #     # eval_mode alone (no language filter), and get_cached() always
-    #     # constrains on it. The UniqueConstraint above has eval_mode in
-    #     # the middle, so a prefix scan cannot use it.
-    #     Index("ix_cache_eval_mode", "eval_mode"),
-    # )
-
 
 class User(Base):
     __tablename__ = "users"

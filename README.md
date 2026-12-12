@@ -58,6 +58,23 @@ Validator → Critic → Editor
 - доля ответов с выдуманными фактами;
 - среднее время ответа.
 
+## API ассистента
+
+- `POST /ask` — ответ на один вопрос; доступны режимы `baseline`, `rag_only`,
+  `critic_only`, `editor_only`, `critic_editor`, `rag_critic`, `rag_editor` и `full`.
+- `POST /ask/batch` — последовательная обработка до 50 вопросов.
+- `POST /ask/ensemble` — генерация вариантами Ollama-моделей и выбор ответа
+  с наибольшей оценкой Critic.
+- `GET/POST /admin/knowledge-base` и `PUT/DELETE /admin/knowledge-base/{entry_id}` —
+  просмотр и изменение базы знаний.
+- `POST /admin/knowledge-base/import` — импорт CSV с колонками `content` и
+  необязательной `source_url` (доступен только администратору).
+- `GET/DELETE /admin/cache` — статистика и очистка кэша ответов (только администратор).
+
+Ответы `/ask` возвращают найденные источники с URL. Для проверки только Ollama
+можно передать `"engine": "ollama"`; Hugging Face для основного ответа задаётся
+необязательной переменной `HF_ASSISTANT_MODEL`.
+
 ## Статус этапов
 
 - [x] Этап 1: выбор темы и настройка окружения

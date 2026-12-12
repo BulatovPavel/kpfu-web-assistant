@@ -17,7 +17,7 @@ class BM25Index:
     """In-memory BM25 index over the existing knowledge-base chunks."""
 
     def __init__(self) -> None:
-        self._entries: list[tuple[int, str]] = []
+        self._entries: list[tuple[int, str, str]] = []
         self._tokens: list[list[str]] = []
         self._index: BM25Okapi | None = None
 
@@ -41,7 +41,9 @@ class BM25Index:
             if not tokens:
                 continue
             seen_ids.add(entry_id)
-            indexed_entries.append((entry_id, content))
+            indexed_entries.append(
+                (entry_id, content, getattr(entry, "source_url", None) or "")
+            )
             tokenized_corpus.append(tokens)
 
         self._entries = indexed_entries
@@ -63,8 +65,8 @@ class BM25Index:
         scores = self._index.get_scores(query_tokens)
         ranked = sorted(
             (
-                (float(score), entry_id, content)
-                for index, ((entry_id, content), score) in enumerate(
+                (float(score), entry_id, content, source_url)
+                for index, ((entry_id, content, source_url), score) in enumerate(
                     zip(self._entries, scores, strict=True)
                 )
                 if set(query_tokens).intersection(self._tokens[index])
@@ -72,6 +74,11 @@ class BM25Index:
             key=lambda result: (-result[0], result[1]),
         )
         return [
-            SearchResult(entry_id=entry_id, content=content, score=score)
-            for score, entry_id, content in ranked[:limit]
+            SearchResult(
+                entry_id=entry_id,
+                content=content,
+                score=score,
+                source_url=source_url,
+            )
+            for score, entry_id, content, source_url in ranked[:limit]
         ]

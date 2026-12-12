@@ -1,5 +1,7 @@
 import logging
 
+from qdrant_client.http.exceptions import ResponseHandlingException
+
 from backend.retrieval.bm25_index import BM25Index
 from backend.retrieval.types import SearchResult
 from backend.retrieval.vector_index import VectorIndex
@@ -19,22 +21,28 @@ def reciprocal_rank_fusion(
     if limit is not None and limit < 1:
         raise ValueError("limit must be a positive integer")
 
-    fused: dict[int, tuple[str, float]] = {}
+    fused: dict[int, tuple[str, str, float]] = {}
     for ranking in (bm25_results, vector_results):
         for rank, result in enumerate(ranking, start=1):
-            previous_content, previous_score = fused.get(
+            previous_content, previous_url, previous_score = fused.get(
                 result.entry_id,
-                (result.content, 0.0),
+                (result.content, result.source_url, 0.0),
             )
             fused[result.entry_id] = (
                 previous_content,
+                previous_url or result.source_url,
                 previous_score + 1.0 / (k + rank),
             )
 
     ranked_results = sorted(
         (
-            SearchResult(entry_id=entry_id, content=content, score=score)
-            for entry_id, (content, score) in fused.items()
+            SearchResult(
+                entry_id=entry_id,
+                content=content,
+                score=score,
+                source_url=source_url,
+            )
+            for entry_id, (content, source_url, score) in fused.items()
         ),
         key=lambda result: (-result.score, result.entry_id),
     )
@@ -71,8 +79,14 @@ class HybridRetriever:
 
         bm25_results = self.bm25_index.search(query, limit=candidates)
         try:
-            vector_results = self.vector_index.search(query, limit=candidates)
-        except ConnectionError as error:
+            if not self.vector_index.client.collection_exists(
+                self.vector_index.collection_name
+            ):
+                logger.info("Qdrant collection is not initialized; using BM25 only")
+                vector_results = []
+            else:
+                vector_results = self.vector_index.search(query, limit=candidates)
+        except (ConnectionError, ResponseHandlingException) as error:
             logger.warning(
                 "Vector search failed; using BM25-only results: %s",
                 error,

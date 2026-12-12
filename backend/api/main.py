@@ -5,11 +5,12 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from backend.api.routes import auth, health
+from backend.api.routes import admin, assistant, auth, health
 from backend.core.config import get_settings
 from backend.core.constants import LANGUAGES
 from backend.core.exceptions import RUNGException
-from backend.db.session import create_tables, dispose_engine
+from backend.db.session import AsyncSessionLocal, create_tables, dispose_engine
+from backend.services.retrieval import knowledge_retriever
 from backend.utils.http_client import close_ollama_clients
 from backend.utils.logging import configure_logging
 
@@ -28,6 +29,8 @@ async def lifespan(_: FastAPI):
 
     configure_logging(settings)
     await create_tables()
+    async with AsyncSessionLocal() as session:
+        await knowledge_retriever.warm_up(session)
     logger.info("Application started: %s", settings.PROJECT_NAME)
     try:
         yield
@@ -35,8 +38,11 @@ async def lifespan(_: FastAPI):
         try:
             await close_ollama_clients()
         finally:
-            await dispose_engine()
-            logger.info("Application stopped")
+            try:
+                knowledge_retriever.close()
+            finally:
+                await dispose_engine()
+                logger.info("Application stopped")
 
 
 
@@ -77,6 +83,8 @@ async def rung_exception_handler(
 
 app.include_router(health.router)
 app.include_router(auth.router)
+app.include_router(assistant.router)
+app.include_router(admin.router)
 
 @app.get("/")
 async def root():

@@ -59,8 +59,12 @@ class FakeQdrant:
         self.closed = True
 
 
-def make_entry(entry_id: int, content: str) -> KnowledgeBaseEntry:
-    return KnowledgeBaseEntry(id=entry_id, content=content)
+def make_entry(
+    entry_id: int,
+    content: str,
+    source_url: str | None = None,
+) -> KnowledgeBaseEntry:
+    return KnowledgeBaseEntry(id=entry_id, content=content, source_url=source_url)
 
 
 def test_vector_index_creates_collection_and_upserts_chunks():
@@ -115,6 +119,22 @@ def test_vector_index_search_returns_chunk_payload():
     assert result[0].entry_id == 4
     assert result[0].content == "Страница о поступлении"
     assert result[0].score == pytest.approx(0.9)
+
+
+def test_vector_index_preserves_source_url():
+    client = FakeQdrant()
+    index = VectorIndex(
+        collection_name="test_chunks",
+        client=client,
+        encoder=FakeEncoder(),
+    )
+    index.upsert_entries([
+        make_entry(4, "Library information", "https://kpfu.ru/library")
+    ])
+
+    result = index.search("library")[0]
+
+    assert result.source_url == "https://kpfu.ru/library"
 
 
 def test_vector_index_is_idempotent_for_same_point_ids():

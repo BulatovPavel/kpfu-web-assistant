@@ -68,6 +68,10 @@ class Settings(BaseSettings):
     )
     HF_CRITIC_MODEL: Optional[str] = Field(default=None, validation_alias="HF_CRITIC_MODEL")
     HF_EDITOR_MODEL: Optional[str] = Field(default=None, validation_alias="HF_EDITOR_MODEL")
+    HF_ASSISTANT_MODEL: Optional[str] = Field(
+        default=None,
+        validation_alias="HF_ASSISTANT_MODEL",
+    )
     HF_TOKEN: Optional[str] = Field(default=None, validation_alias="HF_TOKEN")
 
     OLLAMA_BASE_URL: Optional[str] = Field(
@@ -92,7 +96,7 @@ class Settings(BaseSettings):
         default=None,
         validation_alias="QDRANT_URL",
     )
-    QDRANT_HOST: str = Field(default="localhost", validation_alias="QDRANT_HOST")
+    QDRANT_HOST: str = Field(default="127.0.0.1", validation_alias="QDRANT_HOST")
     QDRANT_PORT: int = Field(default=6333, validation_alias="QDRANT_PORT")
     QDRANT_COLLECTION_NAME: str = Field(
         default="kpfu_documents",
@@ -108,7 +112,7 @@ class Settings(BaseSettings):
             return self.QDRANT_URL.rstrip("/")
         return f"http://{self.QDRANT_HOST}:{self.QDRANT_PORT}"
 
-    REDIS_URL: str = Field(default="redis://localhost:6379/0", validation_alias="REDIS_URL")
+    REDIS_URL: str = Field(default="redis://127.0.0.1:6379", validation_alias="REDIS_URL")
     JWT_SECRET_KEY: str = Field(default=_DEFAULT_JWT_SECRET, validation_alias="JWT_SECRET_KEY")
     JWT_ALGORITHM: str = Field(default="HS256", validation_alias="JWT_ALGORITHM")
     JWT_EXPIRATION_MINUTES: int = Field(default=60 * 24 * 7, validation_alias="JWT_EXPIRATION_MINUTES")

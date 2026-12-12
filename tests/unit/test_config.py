@@ -87,6 +87,14 @@ class TestUrls:
         s = make_settings(QDRANT_HOST="qdrant.local", QDRANT_PORT=6334)
         assert s.qdrant_url == "http://qdrant.local:6334"
 
+    def test_qdrant_url_defaults_to_ipv4_loopback(self):
+        s = make_settings()
+        assert s.qdrant_url == "http://127.0.0.1:6333"
+
+    def test_redis_url_defaults_to_ipv4_loopback(self):
+        s = make_settings()
+        assert s.REDIS_URL == "redis://127.0.0.1:6379"
+
     def test_qdrant_url_accepts_current_env_names(self):
         s = make_settings(
             QDRANT_URL="http://qdrant.local:6333/",
